@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Load Test - 100 Students</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 10px 20px; margin: 5px; font-size: 16px; }
+        .status { margin: 10px 0; padding: 10px; background: #f0f0f0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>Student Monitoring System - Load Test</h1>
+    <p>This tool will simulate multiple students joining the system to test capacity.</p>
+    
+    <button onclick="addStudents(10)">Add 10 Students</button>
+    <button onclick="addStudents(25)">Add 25 Students</button>
+    <button onclick="addStudents(50)">Add 50 Students</button>
+    <button onclick="addStudents(100)">Add 100 Students</button>
+    <button onclick="clearStudents()">Clear All Students</button>
+    <button onclick="checkCapacity()">Check System Capacity</button>
+    
+    <div id="status"></div>
+    
+    <script>
+        let studentCount = 0;
+        
+        function addStudents(count) {
+            const status = document.getElementById('status');
+            status.innerHTML = `<div class="status">Adding ${count} students...</div>`;
+            
+            let added = 0;
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    addStudent();
+                    added++;
+                    studentCount++;
+                    
+                    if (added === count) {
+                        status.innerHTML = `<div class="status success">Successfully added ${count} students! Total: ${studentCount}</div>`;
+                        checkCapacity();
+                    }
+                }, i * 100); // Add students with 100ms delay
+            }
+        }
+        
+        function addStudent() {
+            const studentName = `Student${studentCount + 1}_${Date.now()}`;
+            
+            fetch('http://localhost:3000/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: studentName,
+                    role: 'student'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Student added:', studentName, data.user.id);
+            })
+            .catch(error => {
+                console.error('Error adding student:', error);
+            });
+        }
+        
+        function clearStudents() {
+            // This would require a new API endpoint to clear all students
+            alert('Clear all students functionality would need to be implemented on the server.');
+        }
+        
+        function checkCapacity() {
+            fetch('http://localhost:3000/api/system/status')
+            .then(response => response.json())
+            .then(status => {
+                const statusDiv = document.getElementById('status');
+                let capacityColor = status.capacityPercentage > 80 ? 'error' : 'success';
+                
+                statusDiv.innerHTML = `
+                    <div class="status ${capacityColor}">
+                        <h3>System Status</h3>
+                        <p><strong>Total Students:</strong> ${status.totalStudents}</p>
+                        <p><strong>Active Connections:</strong> ${status.activeConnections}</p>
+                        <p><strong>System Capacity:</strong> ${status.capacityPercentage}%</p>
+                        <p><strong>Available Slots:</strong> ${status.availableSlots}</p>
+                        <p><strong>Max Capacity:</strong> ${status.maxCapacity}</p>
+                    </div>
+                `;
+            })
+            .catch(error => {
+                console.error('Error checking capacity:', error);
+                document.getElementById('status').innerHTML = '<div class="status error">Error checking system capacity</div>';
+            });
+        }
+        
+        // Check capacity on page load
+        window.onload = checkCapacity;
+    </script>
+</body>
+</html>

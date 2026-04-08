@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @keyframes slideIn {
+            from { transform: translateY(-10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .pulse-animation { animation: pulse 2s infinite; }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .float-animation { animation: float 3s ease-in-out infinite; }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(139, 92, 246, 0.8); }
+        }
+        .glow-animation { animation: glow 2s ease-in-out infinite; }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .rotate-animation { animation: rotate 20s linear infinite; }
+        
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .shimmer {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #4facfe 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(139, 92, 246, 0.3);
+        }
+        
+        .level-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .level-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
+            background-size: 400% 400%;
+            animation: gradientShift 10s ease infinite;
+            border-radius: inherit;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .level-card:hover::before {
+            opacity: 0.7;
+        }
+        
+        .level-card.completed::before {
+            opacity: 0.5;
+            background: linear-gradient(45deg, #10b981, #34d399, #6ee7b7, #a7f3d0);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(139, 92, 246, 0.8),
+                         0 0 20px rgba(139, 92, 246, 0.6),
+                         0 0 30px rgba(139, 92, 246, 0.4);
+        }
+        
+        .neon-border {
+            border: 2px solid #8b5cf6;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5),
+                        inset 0 0 10px rgba(139, 92, 246, 0.1);
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(139, 92, 246, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        
+        .cyber-button {
+            background: linear-gradient(45deg, #8b5cf6, #ec4899);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .cyber-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .cyber-button:hover::before {
+            left: 100%;
+        }
+        
+        .cyber-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3);
+        }
+        
+        .holographic {
+            background: linear-gradient(45deg, 
+                rgba(139, 92, 246, 0.1), 
+                rgba(236, 72, 153, 0.1), 
+                rgba(59, 130, 246, 0.1), 
+                rgba(139, 92, 246, 0.1));
+            background-size: 200% 200%;
+            animation: holographic 3s ease-in-out infinite;
+        }
+        
+        @keyframes holographic {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .tech-grid {
+            background-image: 
+                linear-gradient(rgba(139, 92, 246, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(139, 92, 246, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="flex items-center justify-center min-h-screen p-4 tech-grid">
+        <div class="glass-effect rounded-3xl p-8 w-full max-w-md slide-in holographic neon-border relative overflow-hidden">
+            <!-- Animated background elements -->
+            <div class="absolute inset-0 overflow-hidden">
+                <div class="particle float-animation" style="left: 10%; top: 20%; animation-delay: 0s;"></div>
+                <div class="particle float-animation" style="left: 80%; top: 10%; animation-delay: 1s;"></div>
+                <div class="particle float-animation" style="left: 60%; top: 80%; animation-delay: 2s;"></div>
+                <div class="particle float-animation" style="left: 20%; top: 60%; animation-delay: 3s;"></div>
+            </div>
+            
+            <div class="text-center mb-8 relative z-10">
+                <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center glow-animation rotate-animation">
+                    <i class="fas fa-graduation-cap text-4xl text-white"></i>
+                </div>
+                <h1 class="text-4xl font-bold text-white mb-2 neon-text">Student Monitoring System</h1>
+                <p class="text-white/70">Track your learning progress in real-time</p>
+                <div class="mt-4 flex justify-center space-x-1">
+                    <div class="w-2 h-2 bg-purple-400 rounded-full pulse-animation"></div>
+                    <div class="w-2 h-2 bg-pink-400 rounded-full pulse-animation" style="animation-delay: 0.5s;"></div>
+                    <div class="w-2 h-2 bg-blue-400 rounded-full pulse-animation" style="animation-delay: 1s;"></div>
+                </div>
+            </div>
+            
+            <div class="space-y-6 relative z-10">
+                <div>
+                    <label class="block text-white text-sm font-medium mb-2 flex items-center">
+                        <i class="fas fa-user mr-2 text-purple-400"></i>
+                        Your Name
+                    </label>
+                    <input type="text" id="nameInput" placeholder="Enter your name" 
+                           class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all duration-300 hover:bg-white/15">
+                </div>
+                
+                <div>
+                    <label class="block text-white text-sm font-medium mb-2 flex items-center">
+                        <i class="fas fa-user-shield mr-2 text-purple-400"></i>
+                        Login As
+                    </label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="selectRole('student')" id="studentBtn" 
+                                class="role-btn px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white hover:bg-white/20 transition-all duration-300 flex items-center justify-center space-x-2 group">
+                            <i class="fas fa-user-graduate group-hover:scale-110 transition-transform"></i>
+                            <span>Student</span>
+                        </button>
+                        <button onclick="selectRole('admin')" id="adminBtn"
+                                class="role-btn px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white hover:bg-white/20 transition-all duration-300 flex items-center justify-center space-x-2 group">
+                            <i class="fas fa-user-shield group-hover:scale-110 transition-transform"></i>
+                            <span>Admin</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <button onclick="login()" id="loginBtn" disabled
+                        class="cyber-button w-full py-4 rounded-xl font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed relative overflow-hidden group">
+                    <span class="relative z-10 flex items-center justify-center">
+                        <i class="fas fa-sign-in-alt mr-3 group-hover:translate-x-1 transition-transform"></i>
+                        Login
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Dashboard -->
+    <div id="studentDashboard" class="hidden min-h-screen p-4">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="glass-effect rounded-3xl p-8 mb-6 slide-in holographic neon-border relative overflow-hidden">
+                <!-- Animated background elements -->
+                <div class="absolute inset-0 overflow-hidden">
+                    <div class="particle float-animation" style="left: 5%; top: 10%; animation-delay: 0s;"></div>
+                    <div class="particle float-animation" style="left: 90%; top: 20%; animation-delay: 1.5s;"></div>
+                    <div class="particle float-animation" style="left: 70%; top: 90%; animation-delay: 2.5s;"></div>
+                </div>
+                
+                <div class="flex justify-between items-center relative z-10">
+                    <div>
+                        <h1 class="text-4xl font-bold text-white mb-2 neon-text flex items-center">
+                            <i class="fas fa-rocket mr-4 text-purple-400"></i>
+                            Student Dashboard
+                        </h1>
+                        <p class="text-white/70 text-lg">Welcome, <span id="studentName" class="text-purple-400 font-semibold"></span>! Track your progress below.</p>
+                    </div>
+                    <button onclick="logout()" class="cyber-button px-6 py-3 rounded-xl flex items-center space-x-2 group">
+                        <i class="fas fa-sign-out-alt group-hover:translate-x-1 transition-transform"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="glass-effect rounded-2xl p-6 card-hover slide-in holographic relative overflow-hidden">
+                    <div class="absolute inset-0 overflow-hidden">
+                        <div class="particle float-animation" style="left: 15%; top: 15%; animation-delay: 0.5s;"></div>
+                        <div class="particle float-animation" style="left: 85%; top: 85%; animation-delay: 1.5s;"></div>
+                    </div>
+                    <div class="flex items-center justify-between relative z-10">
+                        <div>
+                            <p class="text-white/70 text-sm mb-1">Current Level</p>
+                            <p class="text-3xl font-bold text-white neon-text" id="totalLevels">0</p>
+                        </div>
+                        <div class="w-16 h-16 rounded-full bg-blue-500 bg-opacity-20 flex items-center justify-center glow-animation">
+                            <i class="fas fa-layer-group text-2xl text-blue-400"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-effect rounded-2xl p-6 card-hover slide-in holographic relative overflow-hidden" style="animation-delay: 0.1s">
+                    <div class="absolute inset-0 overflow-hidden">
+                        <div class="particle float-animation" style="left: 20%; top: 80%; animation-delay: 0.8s;"></div>
+                        <div class="particle float-animation" style="left: 80%; top: 20%; animation-delay: 1.8s;"></div>
+                    </div>
+                    <div class="flex items-center justify-between relative z-10">
+                        <div>
+                            <p class="text-white/70 text-sm mb-1">Completed</p>
+                            <p class="text-3xl font-bold text-green-400 neon-text" id="completedLevels">0</p>
+                        </div>
+                        <div class="w-16 h-16 rounded-full bg-green-500 bg-opacity-20 flex items-center justify-center glow-animation">
+                            <i class="fas fa-check-circle text-2xl text-green-400"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-effect rounded-2xl p-6 card-hover slide-in holographic relative overflow-hidden" style="animation-delay: 0.2s">
+                    <div class="absolute inset-0 overflow-hidden">
+                        <div class="particle float-animation" style="left: 10%; top: 50%; animation-delay: 1.2s;"></div>
+                        <div class="particle float-animation" style="left: 90%; top: 50%; animation-delay: 2.2s;"></div>
+                    </div>
+                    <div class="flex items-center justify-between relative z-10">
+                        <div>
+                            <p class="text-white/70 text-sm mb-1">Progress</p>
+                            <p class="text-3xl font-bold text-yellow-400 neon-text" id="progressPercentage">0%</p>
+                        </div>
+                        <div class="w-16 h-16 rounded-full bg-yellow-500 bg-opacity-20 flex items-center justify-center glow-animation">
+                            <i class="fas fa-chart-line text-2xl text-yellow-400"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Level Info -->
+            <div id="currentLevelInfo" class="mb-6">
+                <!-- Current level info will be dynamically added here -->
+            </div>
+
+            <!-- Levels Grid -->
+            <div class="glass-effect rounded-2xl p-6 slide-in">
+                <h2 class="text-2xl font-bold text-white mb-6">Your Learning Levels</h2>
+                <div id="levelsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Levels will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden min-h-screen p-4">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="glass-effect rounded-2xl p-6 mb-6 slide-in">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h1 class="text-3xl font-bold text-white mb-2">Admin Dashboard</h1>
+                        <p class="text-white/80">Monitor and manage all student progress</p>
+                    </div>
+                    <button onclick="logout()" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                <div class="glass-effect rounded-xl p-6 card-hover slide-in">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm">Total Students</p>
+                            <p class="text-3xl font-bold text-white" id="totalStudents">0</p>
+                        </div>
+                        <i class="fas fa-users text-4xl text-white/60"></i>
+                    </div>
+                </div>
+                
+                <div class="glass-effect rounded-xl p-6 card-hover slide-in" style="animation-delay: 0.1s">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm">Active Now</p>
+                            <p class="text-3xl font-bold text-green-400" id="activeStudents">0</p>
+                        </div>
+                        <i class="fas fa-user-check text-4xl text-green-400/60"></i>
+                    </div>
+                </div>
+                
+                <div class="glass-effect rounded-xl p-6 card-hover slide-in" style="animation-delay: 0.2s">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm">System Capacity</p>
+                            <p class="text-3xl font-bold text-yellow-400" id="capacityPercentage">0%</p>
+                        </div>
+                        <i class="fas fa-server text-4xl text-yellow-400/60"></i>
+                    </div>
+                </div>
+                
+                <div class="glass-effect rounded-xl p-6 card-hover slide-in" style="animation-delay: 0.3s">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm">Available Slots</p>
+                            <p class="text-3xl font-bold text-purple-400" id="availableSlots">100</p>
+                        </div>
+                        <i class="fas fa-door-open text-4xl text-purple-400/60"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Capacity Bar -->
+            <div class="glass-effect rounded-2xl p-6 mb-6 slide-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-white">System Capacity</h3>
+                    <span class="text-white/70 text-sm">Max 100 Students</span>
+                </div>
+                <div class="relative">
+                    <div class="w-full bg-white/20 rounded-full h-8 overflow-hidden">
+                        <div id="capacityBar" class="h-full bg-gradient-to-r from-green-400 to-blue-400 rounded-full transition-all duration-500 flex items-center justify-center" style="width: 0%">
+                            <span class="text-white font-semibold text-sm" id="capacityBarText">0%</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between mt-2">
+                        <span class="text-white/60 text-xs">0</span>
+                        <span class="text-white/60 text-xs">25</span>
+                        <span class="text-white/60 text-xs">50</span>
+                        <span class="text-white/60 text-xs">75</span>
+                        <span class="text-white/60 text-xs">100</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students Table -->
+            <div class="glass-effect rounded-2xl p-6 slide-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white">All Students</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="refreshStudents()" class="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30 transition-colors">
+                            <i class="fas fa-sync-alt mr-2"></i> Refresh
+                        </button>
+                        <div class="px-4 py-2 bg-white/10 text-white rounded-lg">
+                            <span id="pageInfo">Page 1 of 1</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-white">
+                        <thead>
+                            <tr class="border-b border-white/20">
+                                <th class="text-left py-3 px-4">Student Name</th>
+                                <th class="text-left py-3 px-4">Progress</th>
+                                <th class="text-left py-3 px-4">Completed Levels</th>
+                                <th class="text-left py-3 px-4">Status</th>
+                                <th class="text-left py-3 px-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody">
+                            <!-- Students will be dynamically added here -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination Controls -->
+                <div id="paginationControls" class="flex justify-between items-center mt-6">
+                    <div class="flex space-x-2">
+                        <button id="prevPageBtn" onclick="changePage(-1)" disabled class="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-chevron-left mr-2"></i> Previous
+                        </button>
+                        <button id="nextPageBtn" onclick="changePage(1)" disabled class="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            Next <i class="fas fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                    <div class="text-white/70 text-sm">
+                        Showing <span id="showingFrom">0</span> to <span id="showingTo">0</span> of <span id="totalRecords">0</span> students
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Detail Modal -->
+            <div id="studentModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div class="glass-effect rounded-2xl p-6 w-full max-w-4xl max-h-[80vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-white">Student Progress Details</h3>
+                        <button onclick="closeStudentModal()" class="text-white/60 hover:text-white">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="studentDetailContent">
+                        <!-- Student details will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
